@@ -1,0 +1,102 @@
+.page {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #2d3748;
+  color: white;
+}
+
+.error {
+  color: #c53030;
+  margin-bottom: 12px;
+}
+
+.empty {
+  text-align: center;
+  color: #777;
+}
+
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  max-width: 900px;
+  margin: 24px auto 0;
+  padding: 0 16px;
+}
+
+.tabs button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background: #e2e8f0;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  background: #2d3748;
+  color: white;
+}
+
+.card {
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.card label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: bold;
+}
+
+.card input[type="text"] {
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.card button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background: #2b6cb0;
+  color: white;
+  cursor: pointer;
+}
+
+.card button:disabled {
+  background: #a0aec0;
+}
+
+.hint {
+  color: #666;
+  font-size: 14px;
+}
