@@ -1,14 +1,17 @@
-
 # Python virtual environments
 venv/
 venv_new/
 .venv/
 env/
 
-# Python cache
+# Python cache & test artifacts
 __pycache__/
 *.py[cod]
 *.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
 
 # Environment variables and secrets
 .env
@@ -17,61 +20,39 @@ __pycache__/
 *.pem
 *.key
 
-# IDE and system files
+# IDE and OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Real employee face data
+# Biometric face data & recordings (NEVER commit)
 embeddings/
 embeddings_real/
-
-# CCTV recordings
+embeddings_test/
+*.npy
 *.mp4
 *.avi
 *.mov
 *.mkv
+P1E_S1_C1/
+P1E_S1_C2/
 
-# Attendance data
+# Local attendance exports & DBs
 attendance.csv
 *.db
+*.sqlite
+*.sqlite3
 
 # Logs
 *.log
 
-# Node dependencies and build files
+# Node dependencies and build outputs
 frontend/node_modules/
 frontend/dist/
+node_modules/
+dist/
 
-# Test and temporary files
-.pytest_cache/
-.ipynb_checkpoints/
-
-# Python cache
-__pycache__/
-
-# Face recognition data
-embeddings/
-embeddings_test/
-
-# Attendance records
-attendance.csv
-
-# CCTV recordings
-test1.mp4
-test2.mp4
-
-# Image datasets
-P1E_S1_C2/
-# Extracted CCTV video frames
-P1E_S1_C1/
-
-# Local CCTV login testing
+# Local diagnostics
 probe_login.py
-
-# Test face embeddings
-embeddings_test/
-
-# Local CCTV diagnostics
 probe_rtsp.py

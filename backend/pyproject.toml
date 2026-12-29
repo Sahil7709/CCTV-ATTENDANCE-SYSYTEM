@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cctv-attendance-backend"
+version = "0.1.0"
+description = "Modular FastAPI + SQLAlchemy + OpenCV CCTV Attendance Backend"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "SQLAlchemy>=2.0,<3.0",
+    "alembic>=1.13",
+    "psycopg2-binary>=2.9",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.12",
+    "pydantic>=2.7",
+    "PyJWT>=2.8",
+    "bcrypt>=4.1",
+    "opencv-contrib-python>=4.10",
+    "numpy>=2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

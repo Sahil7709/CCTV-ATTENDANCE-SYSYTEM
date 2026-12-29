@@ -1,0 +1,180 @@
+import datetime as dt
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi import HTTPException
+import numpy as np
+
+from cctv_attendance.core.database import dispose_engine, init_db, session_scope
+from cctv_attendance.core.security import (
+    SlidingWindowRateLimiter,
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    validate_safe_id,
+    verify_password,
+)
+from cctv_attendance.modules.attendance.service import (
+    get_attendance_by_date,
+    mark_seen_by_employee_id,
+)
+from cctv_attendance.modules.audit.models import AuditLog
+from cctv_attendance.modules.cameras.manager import CameraStreamManager
+from cctv_attendance.modules.employees.schemas import EmployeeCreate
+from cctv_attendance.modules.employees.service import create_employee, delete_employee
+from cctv_attendance.modules.face_engine.storage import EmbeddingStore
+from cctv_attendance.modules.users.models import Role
+from cctv_attendance.modules.users.schemas import UserCreate, UserRoleUpdate
+from cctv_attendance.modules.users.service import create_user, update_user_role
+
+
+class BackendCoreTests(unittest.TestCase):
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self._env_backup = {
+            k: os.environ.get(k)
+            for k in ("DATABASE_URL", "DB_PASSWORD", "JWT_SECRET_KEY", "EMBEDDINGS_DIR")
+        }
+        db_path = Path(self._tmpdir.name) / "test.db"
+        self._emb_dir = Path(self._tmpdir.name) / "embeddings"
+        os.environ["DATABASE_URL"] = f"sqlite:///{db_path.as_posix()}"
+        os.environ.pop("DB_PASSWORD", None)
+        os.environ["JWT_SECRET_KEY"] = "x" * 48
+        os.environ["EMBEDDINGS_DIR"] = str(self._emb_dir)
+        dispose_engine()
+        init_db()
+
+    def tearDown(self):
+        dispose_engine()
+        for k, v in self._env_backup.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._tmpdir.cleanup()
+
+    def test_password_hash_and_jwt(self):
+        pw_hash = hash_password("StrongPass123!")
+        self.assertTrue(verify_password("StrongPass123!", pw_hash))
+        self.assertFalse(verify_password("WrongPass!", pw_hash))
+
+        token, expires_in = create_access_token("u-1", Role.ADMIN.value, "admin@example.com")
+        self.assertGreater(expires_in, 0)
+        claims = decode_access_token(token)
+        self.assertEqual(claims["sub"], "u-1")
+        self.assertEqual(claims["role"], "ADMIN")
+
+    def test_rate_limiter_blocks_after_threshold(self):
+        limiter = SlidingWindowRateLimiter()
+        self.assertTrue(limiter.allow("ip1", max_requests=2, window_seconds=60))
+        self.assertTrue(limiter.allow("ip1", max_requests=2, window_seconds=60))
+        self.assertFalse(limiter.allow("ip1", max_requests=2, window_seconds=60))
+        self.assertTrue(limiter.allow("ip2", max_requests=2, window_seconds=60))
+
+    def test_embedding_store_safe_ids_and_vector_load(self):
+        store = EmbeddingStore(self._emb_dir)
+        with self.assertRaises(ValueError):
+            validate_safe_id("../escape")
+        with self.assertRaises(ValueError):
+            store.append("bad/id", np.ones((1, 4), dtype=np.float32))
+
+        count1 = store.append("emp-1", np.array([[3.0, 4.0]], dtype=np.float32))
+        count2 = store.append("emp-1", np.array([[0.0, 5.0]], dtype=np.float32))
+        self.assertEqual(count1, 1)
+        self.assertEqual(count2, 2)
+        self.assertEqual(store.sample_counts(), {"emp-1": 2})
+
+        labels, mat = store.load_all_normalized()
+        self.assertEqual(labels, ["emp-1", "emp-1"])
+        assert mat is not None
+        self.assertAlmostEqual(float(np.linalg.norm(mat[0])), 1.0, places=5)
+        self.assertTrue(store.delete("emp-1"))
+        self.assertFalse(store.delete("emp-1"))
+
+    def test_users_employees_attendance_and_audit(self):
+        with session_scope() as session:
+            admin = create_user(
+                session,
+                UserCreate(
+                    email="admin@example.com",
+                    full_name="Admin User",
+                    password="StrongPassword1!",
+                    role=Role.ADMIN,
+                ),
+            )
+            viewer = create_user(
+                session,
+                UserCreate(
+                    email="viewer@example.com",
+                    full_name="Viewer User",
+                    password="StrongPassword1!",
+                    role=Role.VIEWER,
+                ),
+                actor_user_id=admin.id,
+            )
+
+            # Admin cannot demote self.
+            with self.assertRaises(HTTPException) as ctx:
+                update_user_role(session, admin.id, UserRoleUpdate(role=Role.VIEWER), admin)
+            self.assertEqual(ctx.exception.status_code, 400)
+
+            updated = update_user_role(session, viewer.id, UserRoleUpdate(role=Role.HR), admin)
+            self.assertEqual(updated.role, Role.HR)
+
+            emp = create_employee(
+                session,
+                EmployeeCreate(name="Alice Smith", employee_code="EMP-100", department="Eng"),
+                actor_user_id=admin.id,
+            )
+
+            t1 = dt.datetime(2026, 12, 21, 9, 0, 0)
+            t2 = dt.datetime(2026, 12, 21, 17, 15, 0)
+            mark_seen_by_employee_id(session, emp.id, t1)
+            mark_seen_by_employee_id(session, emp.id, t2)
+
+            records = get_attendance_by_date(session, t1.date())
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0].name, "Alice Smith")
+            self.assertEqual(records[0].in_time, t1)
+            self.assertEqual(records[0].last_seen, t2)
+
+            delete_employee(session, emp.id, actor_user_id=admin.id)
+            self.assertEqual(get_attendance_by_date(session, t1.date()), [])
+
+            logs = session.query(AuditLog).all()
+            self.assertGreaterEqual(len(logs), 4)
+
+    def test_camera_manager_hides_rtsp_credentials(self):
+        old_sources = os.environ.get("CAMERA_SOURCES")
+        old_names = os.environ.get("CAMERA_NAMES")
+        try:
+            os.environ["CAMERA_SOURCES"] = "rtsp://secretuser:secretpass@10.0.0.5:554/stream"
+            os.environ["CAMERA_NAMES"] = "Secret Cam"
+            mgr = CameraStreamManager()
+            cams = mgr.list_cameras()
+            self.assertEqual(len(cams), 1)
+            self.assertEqual(cams[0]["name"], "Secret Cam")
+            self.assertEqual(cams[0]["source_type"], "rtsp")
+            serialized = str(cams[0])
+            self.assertNotIn("secretpass", serialized)
+            self.assertNotIn("secretuser", serialized)
+            self.assertNotIn("10.0.0.5", serialized)
+            jpeg, exists = mgr.get_snapshot_jpeg(99)
+            self.assertIsNone(jpeg)
+            self.assertFalse(exists)
+            mgr.stop_all()
+        finally:
+            if old_sources is None:
+                os.environ.pop("CAMERA_SOURCES", None)
+            else:
+                os.environ["CAMERA_SOURCES"] = old_sources
+            if old_names is None:
+                os.environ.pop("CAMERA_NAMES", None)
+            else:
+                os.environ["CAMERA_NAMES"] = old_names
+
+
+if __name__ == "__main__":
+    unittest.main()
