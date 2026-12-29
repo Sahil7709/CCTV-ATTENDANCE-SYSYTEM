@@ -4,33 +4,41 @@ venv_new/
 .venv/
 env/
 
-# Python cache & test artifacts
+# Python bytecode, packaging & caches
 __pycache__/
 *.py[cod]
-*.pyo
+*$py.class
+*.so
+*.egg
 *.egg-info/
+build/
+.eggs/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
 .ipynb_checkpoints/
 
-# Environment variables and secrets
+# Environment variables, keys & secrets (NEVER commit)
 .env
 .env.*
 !.env.example
+*.local
 *.pem
 *.key
+*.crt
+*.p12
+*.pfx
 
-# IDE and OS files
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Biometric face data & recordings (NEVER commit)
+# Biometric face data, recordings & raw datasets (NEVER commit)
 embeddings/
 embeddings_real/
 embeddings_test/
 *.npy
+*.npz
 *.mp4
 *.avi
 *.mov
@@ -38,21 +46,38 @@ embeddings_test/
 P1E_S1_C1/
 P1E_S1_C2/
 
-# Local attendance exports & DBs
+# Local exports, temp files & databases
 attendance.csv
 *.db
 *.sqlite
 *.sqlite3
-
-# Logs
 *.log
+*.tmp
+*.bak
 
-# Node dependencies and build outputs
-frontend/node_modules/
-frontend/dist/
+# Node, Vite & TypeScript build outputs
 node_modules/
+frontend/node_modules/
 dist/
+dist-ssr/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Local diagnostics
+# IDE & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Local diagnostic scripts
 probe_login.py
 probe_rtsp.py

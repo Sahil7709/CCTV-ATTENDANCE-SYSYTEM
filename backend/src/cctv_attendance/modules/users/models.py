@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from cctv_attendance.core.database import Base
 
 
-class Role(str, enum.Enum):
+class Role(enum.StrEnum):
     ADMIN = "ADMIN"
     HR = "HR"
     VIEWER = "VIEWER"

@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fastapi import HTTPException
 import numpy as np
+from fastapi import HTTPException
 
 from cctv_attendance.core.database import dispose_engine, init_db, session_scope
 from cctv_attendance.core.security import (

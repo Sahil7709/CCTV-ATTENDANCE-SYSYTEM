@@ -15,7 +15,9 @@ class Employee(Base):
         primary_key=True,
         default=lambda: str(uuid.uuid4()),
     )
-    employee_code: Mapped[str | None] = mapped_column(String(40), unique=True, nullable=True, index=True)
+    employee_code: Mapped[str | None] = mapped_column(
+        String(40), unique=True, nullable=True, index=True
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     department: Mapped[str | None] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

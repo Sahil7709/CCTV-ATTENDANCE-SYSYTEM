@@ -1,8 +1,8 @@
+import threading
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
-import threading
 
-from sqlalchemy import Engine, URL, create_engine
+from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from cctv_attendance.core.config import load_settings

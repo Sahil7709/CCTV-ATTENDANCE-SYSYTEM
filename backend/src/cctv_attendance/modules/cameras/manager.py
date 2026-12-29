@@ -1,10 +1,10 @@
 """Lazy background camera capture & JPEG snapshot manager (credentials never exposed)."""
 
-from dataclasses import dataclass
 import logging
 import os
 import threading
 import time
+from dataclasses import dataclass
 
 import cv2
 import numpy as np

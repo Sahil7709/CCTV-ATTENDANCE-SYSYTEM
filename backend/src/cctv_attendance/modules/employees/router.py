@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 import numpy as np
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from cctv_attendance.core.config import load_settings
