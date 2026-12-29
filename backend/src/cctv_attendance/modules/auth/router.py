@@ -29,7 +29,11 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         )
 
     user = get_user_by_email(db, payload.email)
-    if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+    if (
+        user is None
+        or not user.is_active
+        or not verify_password(payload.password, user.password_hash)
+    ):
         # Commit in a separate scope so raising HTTPException(401) doesn't roll back the audit log.
         with session_scope() as audit_session:
             log_event(

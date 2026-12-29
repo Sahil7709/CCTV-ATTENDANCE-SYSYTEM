@@ -38,7 +38,8 @@ def _open_capture(source: int | str) -> cv2.VideoCapture:
 
 def _load_employee_names() -> dict[str, str]:
     with session_scope() as session:
-        rows = session.execute(select(Employee.id, Employee.name).where(Employee.is_active.is_(True))).all()
+        stmt = select(Employee.id, Employee.name).where(Employee.is_active.is_(True))
+        rows = session.execute(stmt).all()
         return {emp_id: name for emp_id, name in rows}
 
 
@@ -79,7 +80,11 @@ class CameraWorker(threading.Thread):
         while not self._stop_event.is_set():
             cap = _open_capture(self.source)
             if not cap.isOpened():
-                logger.warning("Cannot open %s; retrying in %.1fs", self.camera_name, self.reconnect_delay)
+                logger.warning(
+                    "Cannot open %s; retrying in %.1fs",
+                    self.camera_name,
+                    self.reconnect_delay,
+                )
                 cap.release()
                 if is_file:
                     return
@@ -94,7 +99,11 @@ class CameraWorker(threading.Thread):
                         if is_file:
                             logger.info("Reached end of video for %s", self.camera_name)
                             return
-                        logger.warning("Lost %s; reconnecting in %.1fs", self.camera_name, self.reconnect_delay)
+                        logger.warning(
+                            "Lost %s; reconnecting in %.1fs",
+                            self.camera_name,
+                            self.reconnect_delay,
+                        )
                         break
                     with self._lock:
                         self._latest_frame = frame
@@ -196,7 +205,11 @@ def run_tracker(settings: Settings | None = None) -> None:
                         last_db_write[emp_id] = now_mono
                         if emp_id not in present_today:
                             present_today.add(emp_id)
-                            logger.info("IN: %s at %s", id_to_name.get(emp_id, emp_id), now.strftime("%H:%M:%S"))
+                            logger.info(
+                                "IN: %s at %s",
+                                id_to_name.get(emp_id, emp_id),
+                                now.strftime("%H:%M:%S"),
+                            )
 
             for emp_id in list(hits):
                 if emp_id not in matched_ids:

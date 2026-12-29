@@ -1,8 +1,8 @@
 """Thread-safe YuNet + SFace wrapper with vectorized cosine matching."""
 
+import threading
 from dataclasses import dataclass
 from pathlib import Path
-import threading
 
 import cv2
 import numpy as np

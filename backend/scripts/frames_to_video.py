@@ -1,8 +1,8 @@
 """Convert a directory of .jpg/.png frames into an .mp4 video file."""
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import cv2
 

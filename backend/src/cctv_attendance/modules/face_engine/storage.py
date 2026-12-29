@@ -1,7 +1,7 @@
 """Safe UUID-based storage for face embedding matrices (.npy)."""
 
-from pathlib import Path
 import threading
+from pathlib import Path
 
 import numpy as np
 
