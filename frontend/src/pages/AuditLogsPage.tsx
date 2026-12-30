@@ -14,6 +14,9 @@ const ACTION_OPTIONS = [
   "employee.delete",
   "employee.enroll",
   "employee.embeddings_delete",
+  "leave.create",
+  "leave.update_status",
+  "leave.delete",
 ];
 
 function formatDateTime(iso: string): string {
@@ -52,7 +55,10 @@ export function AuditLogsPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Audit Logs</h1>
+        <div>
+          <h1>Audit Logs</h1>
+          <p className="sub-text">Immutable record of sign-ins, RBAC updates, leaves, and edits.</p>
+        </div>
         <div className="controls-bar">
           <select
             aria-label="Filter by action"
@@ -78,38 +84,42 @@ export function AuditLogsPage() {
 
       <ErrorBanner message={error} />
 
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Actor</th>
-            <th>Action</th>
-            <th>Resource</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.length === 0 ? (
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Audit logs">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={5} className="empty">
-                No audit events found
-              </td>
+              <th>Time</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Details</th>
             </tr>
-          ) : (
-            logs.map((entry) => (
-              <tr key={entry.id}>
-                <td>{formatDateTime(entry.created_at)}</td>
-                <td>{entry.actor_email ?? "System / Unauthenticated"}</td>
-                <td>
-                  <code>{entry.action}</code>
+          </thead>
+          <tbody>
+            {logs.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="empty">
+                  No audit events found
                 </td>
-                <td>{entry.resource_type}</td>
-                <td className="details-cell">{entry.details ?? "-"}</td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              logs.map((entry) => (
+                <tr key={entry.id}>
+                  <th scope="row">{formatDateTime(entry.created_at)}</th>
+                  <td data-label="Actor">{entry.actor_email ?? "System / Unauthenticated"}</td>
+                  <td data-label="Action">
+                    <code>{entry.action}</code>
+                  </td>
+                  <td data-label="Resource">{entry.resource_type}</td>
+                  <td data-label="Details" className="details-cell">
+                    {entry.details ?? "-"}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

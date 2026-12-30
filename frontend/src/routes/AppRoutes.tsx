@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { AttendancePage } from "../pages/AttendancePage";
 import { AuditLogsPage } from "../pages/AuditLogsPage";
+import { DashboardPage } from "../pages/DashboardPage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 import { EnrollPage } from "../pages/EnrollPage";
 import { LeavesPage } from "../pages/LeavesPage";
@@ -19,7 +20,8 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={["ADMIN", "HR", "VIEWER"]} />}>
         <Route element={<Layout />}>
-          <Route index element={<Navigate to="/attendance" replace />} />
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/leaves" element={<LeavesPage />} />
@@ -36,7 +38,7 @@ export function AppRoutes() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/attendance" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

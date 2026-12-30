@@ -81,40 +81,50 @@ export function EnrollPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Enroll Employee Faces</h1>
+        <div>
+          <h1>Enroll Employee Faces</h1>
+          <p className="sub-text">
+            Embeddings are stored securely by employee UUID and auto-reload every 30 seconds.
+          </p>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
 
       <form className="card" onSubmit={handleSubmit}>
-        <label htmlFor="employee-select">Employee</label>
-        <select
-          id="employee-select"
-          value={employeeId}
-          onChange={(e) => setEmployeeId(e.target.value)}
-          required
-        >
-          <option value="">-- Select an employee --</option>
-          {employees.map((emp) => (
-            <option key={emp.id} value={emp.id}>
-              {emp.name} {emp.employee_code ? `(${emp.employee_code})` : ""} — {emp.embedding_samples} samples
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor="employee-select">Employee</label>
+          <select
+            id="employee-select"
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            required
+          >
+            <option value="">-- Select an employee --</option>
+            {employees.map((emp) => (
+              <option key={emp.id} value={emp.id}>
+                {emp.name} {emp.employee_code ? `(${emp.employee_code})` : ""} —{" "}
+                {emp.embedding_samples} sample(s)
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <label htmlFor="face-files">Photos (max 10, JPEG/PNG/WEBP, 5 MB each)</label>
-        <input
-          id="face-files"
-          key={inputKey}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-        />
-        <p className="hint">
-          Tips: front, slightly left/right, slightly up/down, different lighting. Exactly one
-          clearly visible face per photo.
-        </p>
+        <div className="field">
+          <label htmlFor="face-files">Photos (max 10, JPEG/PNG/WEBP, 5 MB each)</label>
+          <input
+            id="face-files"
+            key={inputKey}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+          />
+          <p className="hint" style={{ margin: "6px 0 0" }}>
+            Use 5–10 clear single-face photos: front, slightly left/right, slightly up/down,
+            normal office lighting, with &amp; without glasses.
+          </p>
+        </div>
 
         <button className="btn btn-primary" type="submit" disabled={busy}>
           {busy ? "Processing..." : `Upload ${files.length} photo(s)`}
@@ -123,14 +133,14 @@ export function EnrollPage() {
 
       {result && (
         <div className="card">
-          <p>
-            <strong>{result.name}</strong>: {result.saved} photo(s) accepted, total samples now{" "}
+          <div className="success-banner">
+            <strong>{result.name}</strong>: {result.saved} photo(s) accepted — total samples now{" "}
             {result.total_samples}.
-          </p>
-          <ul>
+          </div>
+          <ul className="event-list">
             {result.results.map((r, idx) => (
               <li key={`${r.file}-${idx}`}>
-                {r.file}: {r.status}
+                <strong>{r.file}</strong>: {r.status}
               </li>
             ))}
           </ul>
@@ -138,41 +148,53 @@ export function EnrollPage() {
       )}
 
       <h2>Enrolled Samples</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Samples</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {employees.length === 0 ? (
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Enrolled face samples">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3} className="empty">
-                Add employees first on the Employees page
-              </td>
+              <th>Employee</th>
+              <th>Code</th>
+              <th>Samples</th>
+              <th>Actions</th>
             </tr>
-          ) : (
-            employees.map((emp) => (
-              <tr key={emp.id}>
-                <td>{emp.name}</td>
-                <td>{emp.embedding_samples}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={emp.embedding_samples === 0}
-                    onClick={() => handleClearEmbeddings(emp)}
-                  >
-                    Clear faces
-                  </button>
+          </thead>
+          <tbody>
+            {employees.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="empty">
+                  Add employees first on the Employees page
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              employees.map((emp) => (
+                <tr key={emp.id}>
+                  <th scope="row">{emp.name}</th>
+                  <td data-label="Code">{emp.employee_code ?? "-"}</td>
+                  <td data-label="Samples">
+                    <span
+                      className={`badge ${
+                        emp.embedding_samples > 0 ? "badge-on-time" : "badge-late"
+                      }`}
+                    >
+                      {emp.embedding_samples} sample(s)
+                    </span>
+                  </td>
+                  <td data-label="Actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={emp.embedding_samples === 0}
+                      onClick={() => handleClearEmbeddings(emp)}
+                    >
+                      Clear faces
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

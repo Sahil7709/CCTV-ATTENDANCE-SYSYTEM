@@ -86,10 +86,39 @@ export function UsersPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Users &amp; Roles (RBAC)</h1>
+        <div>
+          <h1>Users &amp; Roles (RBAC)</h1>
+          <p className="sub-text">
+            Manage dashboard logins and enforce least-privilege access across Admin, HR, and
+            Viewers.
+          </p>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
+
+      <div className="card">
+        <div className="workflow-steps">
+          <div className="workflow-step">
+            <RoleBadge role="ADMIN" />
+            <span style={{ display: "block", marginTop: 6 }}>
+              Users, RBAC, audit logs, delete employees &amp; biometric data, plus HR features.
+            </span>
+          </div>
+          <div className="workflow-step">
+            <RoleBadge role="HR" />
+            <span style={{ display: "block", marginTop: 6 }}>
+              Employees CRUD, face enrollment, Live View, leaves/overrides &amp; CSV export.
+            </span>
+          </div>
+          <div className="workflow-step">
+            <RoleBadge role="VIEWER" />
+            <span style={{ display: "block", marginTop: 6 }}>
+              Read-only access to daily attendance, employee directory &amp; leaves.
+            </span>
+          </div>
+        </div>
+      </div>
 
       <form className="card form-grid" onSubmit={handleCreate}>
         <div>
@@ -97,6 +126,7 @@ export function UsersPage() {
           <input
             id="u-name"
             type="text"
+            autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
@@ -107,6 +137,7 @@ export function UsersPage() {
           <input
             id="u-email"
             type="email"
+            autoComplete="off"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -117,6 +148,7 @@ export function UsersPage() {
           <input
             id="u-pass"
             type="password"
+            autoComplete="new-password"
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -140,46 +172,52 @@ export function UsersPage() {
         </div>
       </form>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Current role</th>
-            <th>Change role</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => {
-            const isSelf = currentUser?.id === u.id;
-            return (
-              <tr key={u.id}>
-                <td>{u.full_name}</td>
-                <td>{u.email}</td>
-                <td>
-                  <RoleBadge role={u.role} />
-                </td>
-                <td>
-                  <select
-                    aria-label={`Role for ${u.email}`}
-                    value={u.role}
-                    disabled={isSelf}
-                    onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>{u.is_active ? "Active" : "Inactive"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Dashboard users">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Current role</th>
+              <th>Change role</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => {
+              const isSelf = currentUser?.id === u.id;
+              return (
+                <tr key={u.id}>
+                  <th scope="row">{u.full_name}</th>
+                  <td data-label="Email">{u.email}</td>
+                  <td data-label="Role">
+                    <RoleBadge role={u.role} />
+                  </td>
+                  <td data-label="Change role">
+                    <select
+                      aria-label={`Role for ${u.email}`}
+                      value={u.role}
+                      disabled={isSelf}
+                      onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td data-label="Status">
+                    <span className={`badge ${u.is_active ? "badge-on-time" : "badge-viewer"}`}>
+                      {u.is_active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

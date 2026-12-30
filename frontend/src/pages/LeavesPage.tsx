@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { useAuth } from "../context/useAuth";
 import { api } from "../services/api";
@@ -27,6 +27,7 @@ export function LeavesPage() {
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | LeaveStatus>("ALL");
   const [employeeId, setEmployeeId] = useState("");
   const [leaveType, setLeaveType] = useState<LeaveType>("CASUAL");
   const [startDate, setStartDate] = useState(todayIso);
@@ -67,6 +68,11 @@ export function LeavesPage() {
       controller.abort();
     };
   }, []);
+
+  const filtered = useMemo(
+    () => leaves.filter((lv) => statusFilter === "ALL" || lv.status === statusFilter),
+    [leaves, statusFilter],
+  );
 
   const showTimeInput =
     leaveType === "EARLY_EXIT_PERMISSION" || leaveType === "LATE_ARRIVAL_PERMISSION";
@@ -123,7 +129,24 @@ export function LeavesPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Leaves &amp; Permissions</h1>
+        <div>
+          <h1>Leaves &amp; Permissions</h1>
+          <p className="sub-text">
+            Approved entries override automatic absence/late/early-exit flags and are audited.
+          </p>
+        </div>
+        <div className="controls-bar">
+          <select
+            aria-label="Filter leaves by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "ALL" | LeaveStatus)}
+          >
+            <option value="ALL">All statuses</option>
+            <option value="APPROVED">Approved</option>
+            <option value="PENDING">Pending</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
@@ -202,7 +225,7 @@ export function LeavesPage() {
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Fever, doctor visit, family function"
+              placeholder="e.g. Fever, doctor visit"
             />
           </div>
           <div className="form-actions">
@@ -213,89 +236,97 @@ export function LeavesPage() {
         </form>
       )}
 
-      <table>
-        <thead>
-          <tr>
-            <th>Employee</th>
-            <th>Type</th>
-            <th>Dates</th>
-            <th>Reason</th>
-            <th>Status</th>
-            <th>Approved by</th>
-            {canManage && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {leaves.length === 0 ? (
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Leaves and permissions">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={canManage ? 7 : 6} className="empty">
-                No leaves or permissions recorded
-              </td>
+              <th>Employee</th>
+              <th>Type</th>
+              <th>Dates</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Approved by</th>
+              {canManage && <th>Actions</th>}
             </tr>
-          ) : (
-            leaves.map((lv) => (
-              <tr key={lv.id}>
-                <td>{lv.employee_name}</td>
-                <td>
-                  <div>{lv.leave_type.replaceAll("_", " ")}</div>
-                  {lv.permitted_time && <div className="sub-text">Time: {lv.permitted_time}</div>}
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={canManage ? 7 : 6} className="empty">
+                  No leaves or permissions found
                 </td>
-                <td>
-                  {lv.start_date === lv.end_date
-                    ? lv.start_date
-                    : `${lv.start_date} to ${lv.end_date}`}
-                </td>
-                <td className="details-cell">{lv.reason ?? "-"}</td>
-                <td>
-                  <span
-                    className={`badge ${
-                      lv.status === "APPROVED"
-                        ? "badge-on-time"
-                        : lv.status === "REJECTED"
-                          ? "badge-absent"
-                          : "badge-late"
-                    }`}
-                  >
-                    {lv.status}
-                  </span>
-                </td>
-                <td>{lv.approved_by_email ?? "-"}</td>
-                {canManage && (
-                  <td>
-                    <div className="row-actions">
-                      {lv.status !== "APPROVED" && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleStatus(lv.id, "APPROVED")}
-                        >
-                          Approve
-                        </button>
+              </tr>
+            ) : (
+              filtered.map((lv) => (
+                <tr key={lv.id}>
+                  <th scope="row">{lv.employee_name}</th>
+                  <td data-label="Type">
+                    <div>
+                      <div>{lv.leave_type.replaceAll("_", " ")}</div>
+                      {lv.permitted_time && (
+                        <div className="sub-text">Time: {lv.permitted_time}</div>
                       )}
-                      {lv.status !== "REJECTED" && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleStatus(lv.id, "REJECTED")}
-                        >
-                          Reject
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => handleDelete(lv.id)}
-                      >
-                        Delete
-                      </button>
                     </div>
                   </td>
-                )}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+                  <td data-label="Dates">
+                    {lv.start_date === lv.end_date
+                      ? lv.start_date
+                      : `${lv.start_date} to ${lv.end_date}`}
+                  </td>
+                  <td data-label="Reason" className="details-cell">
+                    {lv.reason ?? "-"}
+                  </td>
+                  <td data-label="Status">
+                    <span
+                      className={`badge ${
+                        lv.status === "APPROVED"
+                          ? "badge-on-time"
+                          : lv.status === "REJECTED"
+                            ? "badge-absent"
+                            : "badge-late"
+                      }`}
+                    >
+                      {lv.status}
+                    </span>
+                  </td>
+                  <td data-label="Approved by">{lv.approved_by_email ?? "-"}</td>
+                  {canManage && (
+                    <td data-label="Actions">
+                      <div className="row-actions">
+                        {lv.status !== "APPROVED" && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleStatus(lv.id, "APPROVED")}
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {lv.status !== "REJECTED" && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleStatus(lv.id, "REJECTED")}
+                          >
+                            Reject
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleDelete(lv.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

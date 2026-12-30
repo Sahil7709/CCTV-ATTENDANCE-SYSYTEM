@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { useAuth } from "../context/useAuth";
 import { api } from "../services/api";
@@ -10,6 +10,8 @@ export function EmployeesPage() {
   const isAdmin = hasRole("ADMIN");
 
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [department, setDepartment] = useState("");
@@ -52,6 +54,20 @@ export function EmployeesPage() {
       controller.abort();
     };
   }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return employees.filter((emp) => {
+      if (statusFilter === "ACTIVE" && !emp.is_active) return false;
+      if (statusFilter === "INACTIVE" && emp.is_active) return false;
+      if (!q) return true;
+      return (
+        emp.name.toLowerCase().includes(q) ||
+        (emp.employee_code ?? "").toLowerCase().includes(q) ||
+        (emp.department ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [employees, search, statusFilter]);
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -128,7 +144,28 @@ export function EmployeesPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Employees</h1>
+        <div>
+          <h1>Employees</h1>
+          <p className="sub-text">{employees.length} total employee record(s)</p>
+        </div>
+        <div className="controls-bar">
+          <input
+            type="search"
+            aria-label="Search employees"
+            placeholder="Search name, code, dept..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE")}
+          >
+            <option value="ALL">All statuses</option>
+            <option value="ACTIVE">Active only</option>
+            <option value="INACTIVE">Inactive only</option>
+          </select>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
@@ -174,128 +211,138 @@ export function EmployeesPage() {
         </form>
       )}
 
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Code</th>
-            <th>Department</th>
-            <th>Face samples</th>
-            <th>Status</th>
-            {canManage && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {employees.length === 0 ? (
+      <div className="table-wrapper" tabIndex={0} role="region" aria-label="Employee directory">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={canManage ? 6 : 5} className="empty">
-                No employees added yet
-              </td>
+              <th>Employee</th>
+              <th>Code</th>
+              <th>Department</th>
+              <th>Face samples</th>
+              <th>Status</th>
+              {canManage && <th>Actions</th>}
             </tr>
-          ) : (
-            employees.map((emp) => {
-              const isEditing = editingId === emp.id;
-              return (
-                <tr key={emp.id}>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        aria-label="Edit name"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                      />
-                    ) : (
-                      emp.name
-                    )}
-                  </td>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        aria-label="Edit employee code"
-                        value={editCode}
-                        onChange={(e) => setEditCode(e.target.value)}
-                      />
-                    ) : (
-                      (emp.employee_code ?? "-")
-                    )}
-                  </td>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        aria-label="Edit department"
-                        value={editDepartment}
-                        onChange={(e) => setEditDepartment(e.target.value)}
-                      />
-                    ) : (
-                      (emp.department ?? "-")
-                    )}
-                  </td>
-                  <td>{emp.embedding_samples}</td>
-                  <td>
-                    <span className={`badge ${emp.is_active ? "badge-on-time" : "badge-viewer"}`}>
-                      {emp.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  {canManage && (
-                    <td>
-                      <div className="row-actions">
-                        {isEditing ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              disabled={busy}
-                              onClick={() => handleSaveEdit(emp.id)}
-                            >
-                              Save
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => setEditingId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => startEdit(emp)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleToggleActive(emp)}
-                            >
-                              {emp.is_active ? "Deactivate" : "Activate"}
-                            </button>
-                            {isAdmin && (
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={canManage ? 6 : 5} className="empty">
+                  No matching employees found
+                </td>
+              </tr>
+            ) : (
+              filtered.map((emp) => {
+                const isEditing = editingId === emp.id;
+                return (
+                  <tr key={emp.id}>
+                    <th scope="row">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          aria-label="Edit name"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                        />
+                      ) : (
+                        emp.name
+                      )}
+                    </th>
+                    <td data-label="Code">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          aria-label="Edit employee code"
+                          value={editCode}
+                          onChange={(e) => setEditCode(e.target.value)}
+                        />
+                      ) : (
+                        (emp.employee_code ?? "-")
+                      )}
+                    </td>
+                    <td data-label="Department">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          aria-label="Edit department"
+                          value={editDepartment}
+                          onChange={(e) => setEditDepartment(e.target.value)}
+                        />
+                      ) : (
+                        (emp.department ?? "-")
+                      )}
+                    </td>
+                    <td data-label="Face samples">
+                      <span
+                        className={`badge ${
+                          emp.embedding_samples > 0 ? "badge-on-time" : "badge-late"
+                        }`}
+                      >
+                        {emp.embedding_samples} sample(s)
+                      </span>
+                    </td>
+                    <td data-label="Status">
+                      <span className={`badge ${emp.is_active ? "badge-on-time" : "badge-viewer"}`}>
+                        {emp.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    {canManage && (
+                      <td data-label="Actions">
+                        <div className="row-actions">
+                          {isEditing ? (
+                            <>
                               <button
                                 type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() => handleDelete(emp)}
+                                className="btn btn-primary btn-sm"
+                                disabled={busy}
+                                onClick={() => handleSaveEdit(emp.id)}
                               >
-                                Delete
+                                Save
                               </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setEditingId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => startEdit(emp)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => handleToggleActive(emp)}
+                              >
+                                {emp.is_active ? "Deactivate" : "Activate"}
+                              </button>
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleDelete(emp)}
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

@@ -62,88 +62,96 @@ export function AttendanceTable({ rows }: { rows: AttendanceRecord[] }) {
   }
 
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Code</th>
-          <th>In time</th>
-          <th>Last seen</th>
-          <th>Duration</th>
-          <th>Status &amp; Remarks</th>
-          <th>Sightings</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.length === 0 ? (
+    <div className="table-wrapper" tabIndex={0} role="region" aria-label="Daily attendance records">
+      <table>
+        <thead>
           <tr>
-            <td colSpan={7} className="empty">
-              No active employees found
-            </td>
+            <th>Employee</th>
+            <th>Code</th>
+            <th>In time</th>
+            <th>Last seen</th>
+            <th>Duration</th>
+            <th>Status &amp; Remarks</th>
+            <th>Sightings</th>
           </tr>
-        ) : (
-          rows.map((r) => {
-            const key = `${r.employee_id}:${r.date}`;
-            const isExpanded = expandedKey === key;
-            const events = eventsMap[key] ?? [];
-            return (
-              <tr key={key}>
-                <td>
-                  <div>{r.name}</div>
-                  {r.department && <div className="sub-text">{r.department}</div>}
-                </td>
-                <td>{r.employee_code ?? "-"}</td>
-                <td>{formatTime(r.in_time)}</td>
-                <td>{formatTime(r.last_seen)}</td>
-                <td>{formatDuration(r.duration_minutes)}</td>
-                <td>
-                  <div className="remarks-wrap">
-                    <span className={`badge ${statusBadgeClass(r.status)}`}>
-                      {r.status.replaceAll("_", " ")}
-                    </span>
-                    {r.remarks.map((rem) => (
-                      <span
-                        key={rem}
-                        className={`badge ${rem.includes("APPROVED") ? "badge-on-time" : "badge-remark"}`}
-                      >
-                        {rem.replaceAll("_", " ")}
-                      </span>
-                    ))}
-                  </div>
-                  {r.permission_note && <div className="sub-text">{r.permission_note}</div>}
-                </td>
-                <td>
-                  {r.event_count > 0 ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => toggleEvents(r)}
-                    >
-                      {isExpanded ? "Hide" : `${r.event_count} event(s)`}
-                    </button>
-                  ) : (
-                    "-"
-                  )}
-                  {isExpanded && (
-                    <ul className="event-list">
-                      {events.length === 0 ? (
-                        <li>No event timestamps recorded</li>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={7} className="empty">
+                No active employees found
+              </td>
+            </tr>
+          ) : (
+            rows.map((r) => {
+              const key = `${r.employee_id}:${r.date}`;
+              const isExpanded = expandedKey === key;
+              const events = eventsMap[key] ?? [];
+              return (
+                <tr key={key}>
+                  <th scope="row">
+                    <div>{r.name}</div>
+                    {r.department && <div className="sub-text">{r.department}</div>}
+                  </th>
+                  <td data-label="Code">{r.employee_code ?? "-"}</td>
+                  <td data-label="In time">{formatTime(r.in_time)}</td>
+                  <td data-label="Last seen">{formatTime(r.last_seen)}</td>
+                  <td data-label="Duration">{formatDuration(r.duration_minutes)}</td>
+                  <td data-label="Status">
+                    <div>
+                      <div className="remarks-wrap">
+                        <span className={`badge ${statusBadgeClass(r.status)}`}>
+                          {r.status.replaceAll("_", " ")}
+                        </span>
+                        {r.remarks.map((rem) => (
+                          <span
+                            key={rem}
+                            className={`badge ${
+                              rem.includes("APPROVED") ? "badge-on-time" : "badge-remark"
+                            }`}
+                          >
+                            {rem.replaceAll("_", " ")}
+                          </span>
+                        ))}
+                      </div>
+                      {r.permission_note && <div className="sub-text">{r.permission_note}</div>}
+                    </div>
+                  </td>
+                  <td data-label="Sightings">
+                    <div>
+                      {r.event_count > 0 ? (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => toggleEvents(r)}
+                        >
+                          {isExpanded ? "Hide" : `${r.event_count} event(s)`}
+                        </button>
                       ) : (
-                        events.map((ev) => (
-                          <li key={ev.id}>
-                            {formatTime(ev.event_time)}
-                            {ev.camera_name ? ` — ${ev.camera_name}` : ""}
-                          </li>
-                        ))
+                        "-"
                       )}
-                    </ul>
-                  )}
-                </td>
-              </tr>
-            );
-          })
-        )}
-      </tbody>
-    </table>
+                      {isExpanded && (
+                        <ul className="event-list">
+                          {events.length === 0 ? (
+                            <li>No event timestamps recorded</li>
+                          ) : (
+                            events.map((ev) => (
+                              <li key={ev.id}>
+                                {formatTime(ev.event_time)}
+                                {ev.camera_name ? ` — ${ev.camera_name}` : ""}
+                              </li>
+                            ))
+                          )}
+                        </ul>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 }
