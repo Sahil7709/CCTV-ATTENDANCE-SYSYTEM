@@ -160,7 +160,7 @@ def run_tracker(settings: Settings | None = None) -> None:
                 present_today.clear()
                 hits.clear()
 
-            matched_ids: set[str] = set()
+            matched_cameras: dict[str, str] = {}
             tiles: list[np.ndarray] = []
 
             for worker in workers:
@@ -172,7 +172,7 @@ def run_tracker(settings: Settings | None = None) -> None:
                     for face in engine.detect_and_embed(frame):
                         emp_id, score = engine.match_normalized(face.embedding, labels, matrix)
                         if emp_id and emp_id in id_to_name:
-                            matched_ids.add(emp_id)
+                            matched_cameras.setdefault(emp_id, worker.camera_name)
                             display = id_to_name[emp_id]
                             color = (0, 255, 0)
                         else:
@@ -196,12 +196,13 @@ def run_tracker(settings: Settings | None = None) -> None:
                     tiles.append(tile)
 
             now = dt.datetime.now()
-            for emp_id in matched_ids:
+            matched_ids = set(matched_cameras.keys())
+            for emp_id, cam_name in matched_cameras.items():
                 hits[emp_id] = hits.get(emp_id, 0) + 1
                 if hits[emp_id] >= cfg.confirm_hits:
                     if now_mono - last_db_write.get(emp_id, 0.0) >= cfg.report_interval_sec:
                         with session_scope() as session:
-                            mark_seen_by_employee_id(session, emp_id, now)
+                            mark_seen_by_employee_id(session, emp_id, now, camera_name=cam_name)
                         last_db_write[emp_id] = now_mono
                         if emp_id not in present_today:
                             present_today.add(emp_id)

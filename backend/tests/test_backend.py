@@ -19,6 +19,7 @@ from cctv_attendance.core.security import (
 from cctv_attendance.modules.attendance.service import (
     build_attendance_csv,
     get_attendance_by_date,
+    get_employee_events,
     mark_seen_by_employee_id,
 )
 from cctv_attendance.modules.audit.models import AuditLog
@@ -26,6 +27,9 @@ from cctv_attendance.modules.cameras.manager import CameraStreamManager
 from cctv_attendance.modules.employees.schemas import EmployeeCreate
 from cctv_attendance.modules.employees.service import create_employee, delete_employee
 from cctv_attendance.modules.face_engine.storage import EmbeddingStore
+from cctv_attendance.modules.leaves.models import LeaveStatus, LeaveType
+from cctv_attendance.modules.leaves.schemas import LeaveCreate
+from cctv_attendance.modules.leaves.service import create_leave
 from cctv_attendance.modules.users.models import Role
 from cctv_attendance.modules.users.schemas import UserCreate, UserRoleUpdate
 from cctv_attendance.modules.users.service import create_user, update_user_role
@@ -130,33 +134,98 @@ class BackendCoreTests(unittest.TestCase):
                 actor_user_id=admin.id,
             )
 
-            t1 = dt.datetime(2026, 12, 21, 9, 0, 0)
-            t2 = dt.datetime(2026, 12, 21, 17, 15, 0)
-            mark_seen_by_employee_id(session, emp.id, t1)
-            mark_seen_by_employee_id(session, emp.id, t2)
+            t1 = dt.datetime(2026, 12, 21, 10, 10, 0)
+            t2 = dt.datetime(2026, 12, 21, 19, 5, 0)
+            mark_seen_by_employee_id(session, emp.id, t1, camera_name="Entrance A1")
+            mark_seen_by_employee_id(session, emp.id, t2, camera_name="Entrance A1")
 
-            records = get_attendance_by_date(session, t1.date())
+            records = get_attendance_by_date(
+                session,
+                t1.date(),
+                now_dt=dt.datetime(2026, 12, 21, 20, 0, 0),
+            )
             self.assertEqual(len(records), 1)
             self.assertEqual(records[0].name, "Alice Smith")
             self.assertEqual(records[0].in_time, t1)
             self.assertEqual(records[0].last_seen, t2)
-            self.assertEqual(records[0].duration_minutes, 495)
+            self.assertEqual(records[0].duration_minutes, 535)
             self.assertEqual(records[0].status, "ON_TIME")
+            self.assertEqual(records[0].event_count, 2)
+            # Eating lunch inside office triggers no false LATE_LUNCH remark.
+            self.assertEqual(records[0].remarks, [])
 
             late_emp = create_employee(
                 session,
                 EmployeeCreate(name="=SUM(A1)", employee_code="+EMP", department="@Ops"),
                 actor_user_id=admin.id,
             )
-            mark_seen_by_employee_id(session, late_emp.id, dt.datetime(2026, 12, 21, 10, 5, 0))
-            csv_out = build_attendance_csv(get_attendance_by_date(session, t1.date()))
+            mark_seen_by_employee_id(
+                session, late_emp.id, dt.datetime(2026, 12, 21, 10, 20, 0), camera_name="A1"
+            )
+            # Rapid duplicate within gap should not add a second event.
+            mark_seen_by_employee_id(
+                session, late_emp.id, dt.datetime(2026, 12, 21, 10, 21, 0), camera_name="A1"
+            )
+            # Late lunch return after 14:00 and late tea return after 16:15.
+            mark_seen_by_employee_id(
+                session, late_emp.id, dt.datetime(2026, 12, 21, 14, 10, 0), camera_name="A1"
+            )
+            mark_seen_by_employee_id(
+                session, late_emp.id, dt.datetime(2026, 12, 21, 16, 22, 0), camera_name="A1"
+            )
+            self.assertEqual(len(get_employee_events(session, late_emp.id, t1.date())), 3)
+
+            csv_out = build_attendance_csv(
+                get_attendance_by_date(
+                    session, t1.date(), now_dt=dt.datetime(2026, 12, 21, 20, 0, 0)
+                )
+            )
             self.assertIn("'=SUM(A1)", csv_out)
             self.assertIn("'+EMP", csv_out)
             self.assertIn("'@Ops", csv_out)
-            self.assertIn("LATE", csv_out)
+            self.assertIn("LATE_LUNCH", csv_out)
+            self.assertIn("LATE_TEA", csv_out)
+            self.assertIn("EARLY_EXIT", csv_out)
+
+            # HR approves early exit permission & medical emergency for separate employees.
+            leave_emp = create_employee(
+                session, EmployeeCreate(name="Bob Leave"), actor_user_id=updated.id
+            )
+            create_leave(
+                session,
+                LeaveCreate(
+                    employee_id=leave_emp.id,
+                    leave_type=LeaveType.SICK,
+                    start_date=t1.date(),
+                    end_date=t1.date(),
+                    reason="Fever",
+                    status=LeaveStatus.APPROVED,
+                ),
+                actor=updated,
+            )
+            create_leave(
+                session,
+                LeaveCreate(
+                    employee_id=late_emp.id,
+                    leave_type=LeaveType.EARLY_EXIT_PERMISSION,
+                    start_date=t1.date(),
+                    end_date=t1.date(),
+                    permitted_time="16:30",
+                    reason="Doctor visit",
+                    status=LeaveStatus.APPROVED,
+                ),
+                actor=updated,
+            )
+            day_after = get_attendance_by_date(
+                session, t1.date(), now_dt=dt.datetime(2026, 12, 21, 20, 0, 0)
+            )
+            by_name = {r.name: r for r in day_after}
+            self.assertEqual(by_name["Bob Leave"].status, "ON_LEAVE")
+            self.assertIn("EARLY_EXIT_APPROVED", by_name["=SUM(A1)"].remarks)
 
             delete_employee(session, emp.id, actor_user_id=admin.id)
             delete_employee(session, late_emp.id, actor_user_id=admin.id)
+            delete_employee(session, leave_emp.id, actor_user_id=admin.id)
             self.assertEqual(get_attendance_by_date(session, t1.date()), [])
 
             logs = session.query(AuditLog).all()

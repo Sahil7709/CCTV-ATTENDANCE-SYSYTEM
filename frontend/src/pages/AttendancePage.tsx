@@ -79,13 +79,23 @@ export function AttendancePage() {
   }
 
   const loading = loadedDate !== date;
-  const onTimeCount = rows.filter((r) => r.status !== "LATE").length;
+  const presentCount = rows.filter((r) => r.in_time !== null).length;
   const lateCount = rows.filter((r) => r.status === "LATE").length;
+  const leaveCount = rows.filter(
+    (r) => r.status === "ON_LEAVE" || r.status === "MEDICAL_EMERGENCY" || r.status === "HALF_DAY",
+  ).length;
+  const absentCount = rows.filter((r) => r.status === "ABSENT").length;
 
   return (
     <section>
       <div className="page-header">
-        <h1>Office Attendance</h1>
+        <div>
+          <h1>Office Attendance</h1>
+          <p className="sub-text">
+            Shift: 10:00 AM–7:00 PM (grace 10:15) · Lunch: 1:00–1:45 PM (grace 2:00) · Tea:
+            4:00–4:15 PM
+          </p>
+        </div>
         <div className="controls-bar">
           <input
             type="date"
@@ -109,15 +119,19 @@ export function AttendancePage() {
       <div className="summary-row">
         <div className="stat-card">
           <span className="stat-label">Present</span>
-          <strong className="stat-value">{rows.length}</strong>
-        </div>
-        <div className="stat-card">
-          <span className="stat-label">On time</span>
-          <strong className="stat-value stat-ok">{onTimeCount}</strong>
+          <strong className="stat-value stat-ok">{presentCount}</strong>
         </div>
         <div className="stat-card">
           <span className="stat-label">Late</span>
           <strong className="stat-value stat-late">{lateCount}</strong>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Leave / Medical</span>
+          <strong className="stat-value">{leaveCount}</strong>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Absent</span>
+          <strong className="stat-value stat-absent">{absentCount}</strong>
         </div>
       </div>
 

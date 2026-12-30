@@ -1,11 +1,15 @@
 import type {
+  AttendanceEvent,
   AttendanceRecord,
   AuditLogEntry,
   CameraInfo,
   CreateEmployeePayload,
+  CreateLeavePayload,
   CreateUserPayload,
   Employee,
   EnrollResponse,
+  LeaveRecord,
+  LeaveStatus,
   Role,
   TokenResponse,
   UpdateEmployeePayload,
@@ -83,6 +87,37 @@ export const api = {
   },
   getAttendance(date: string, signal?: AbortSignal): Promise<AttendanceRecord[]> {
     return request<AttendanceRecord[]>(`/attendance?date=${encodeURIComponent(date)}`, { signal });
+  },
+  getAttendanceEvents(
+    employeeId: string,
+    date: string,
+    signal?: AbortSignal,
+  ): Promise<AttendanceEvent[]> {
+    return request<AttendanceEvent[]>(
+      `/attendance/events/${encodeURIComponent(employeeId)}?date=${encodeURIComponent(date)}`,
+      { signal },
+    );
+  },
+  getLeaves(date?: string, signal?: AbortSignal): Promise<LeaveRecord[]> {
+    const query = date ? `?date=${encodeURIComponent(date)}` : "";
+    return request<LeaveRecord[]>(`/leaves${query}`, { signal });
+  },
+  createLeave(payload: CreateLeavePayload): Promise<LeaveRecord> {
+    return request<LeaveRecord>("/leaves", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  updateLeaveStatus(leaveId: string, status: LeaveStatus): Promise<LeaveRecord> {
+    return request<LeaveRecord>(`/leaves/${encodeURIComponent(leaveId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  },
+  deleteLeave(leaveId: string): Promise<void> {
+    return request<void>(`/leaves/${encodeURIComponent(leaveId)}`, {
+      method: "DELETE",
+    });
   },
   async exportAttendanceCsv(date: string): Promise<Blob> {
     const headers = new Headers();

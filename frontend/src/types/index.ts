@@ -26,17 +26,64 @@ export interface Employee {
   created_at: string;
 }
 
-export interface AttendanceRecord {
+export interface AttendanceEvent {
   id: number;
+  event_time: string;
+  camera_name: string | null;
+  event_type: string;
+}
+
+export interface AttendanceRecord {
+  id: number | null;
   employee_id: string;
   employee_code: string | null;
   name: string;
   department: string | null;
   date: string;
-  in_time: string;
-  last_seen: string;
+  in_time: string | null;
+  last_seen: string | null;
   duration_minutes: number;
+  event_count: number;
   status: string;
+  remarks: string[];
+  permission_note?: string | null;
+}
+
+export type LeaveType =
+  | "CASUAL"
+  | "SICK"
+  | "MEDICAL_EMERGENCY"
+  | "UNPAID"
+  | "HALF_DAY"
+  | "EARLY_EXIT_PERMISSION"
+  | "LATE_ARRIVAL_PERMISSION";
+
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface LeaveRecord {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  employee_code: string | null;
+  leave_type: LeaveType;
+  start_date: string;
+  end_date: string;
+  permitted_time: string | null;
+  status: LeaveStatus;
+  reason: string | null;
+  approved_by_email: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface CreateLeavePayload {
+  employee_id: string;
+  leave_type: LeaveType;
+  start_date: string;
+  end_date: string;
+  permitted_time?: string | null;
+  reason?: string | null;
+  status?: LeaveStatus;
 }
 
 export interface EnrollFileResult {

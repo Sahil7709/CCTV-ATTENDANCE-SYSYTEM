@@ -4,6 +4,7 @@ import { AttendancePage } from "../pages/AttendancePage";
 import { AuditLogsPage } from "../pages/AuditLogsPage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 import { EnrollPage } from "../pages/EnrollPage";
+import { LeavesPage } from "../pages/LeavesPage";
 import { LiveViewPage } from "../pages/LiveViewPage";
 import { LoginPage } from "../pages/LoginPage";
 import { UnauthorizedPage } from "../pages/UnauthorizedPage";
@@ -21,6 +22,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="/attendance" replace />} />
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/employees" element={<EmployeesPage />} />
+          <Route path="/leaves" element={<LeavesPage />} />
 
           <Route element={<ProtectedRoute allowedRoles={["ADMIN", "HR"]} />}>
             <Route path="/live" element={<LiveViewPage />} />

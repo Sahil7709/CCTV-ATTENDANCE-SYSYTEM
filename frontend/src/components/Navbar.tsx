@@ -16,6 +16,9 @@ export function Navbar() {
           <NavLink to="/employees" className={({ isActive }) => (isActive ? "active" : "")}>
             Employees
           </NavLink>
+          <NavLink to="/leaves" className={({ isActive }) => (isActive ? "active" : "")}>
+            Leaves
+          </NavLink>
           {hasRole("ADMIN", "HR") && (
             <>
               <NavLink to="/live" className={({ isActive }) => (isActive ? "active" : "")}>

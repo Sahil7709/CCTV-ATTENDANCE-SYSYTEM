@@ -42,6 +42,7 @@ def _register_models() -> None:
     from cctv_attendance.modules.attendance import models as _attendance_models  # noqa: F401
     from cctv_attendance.modules.audit import models as _audit_models  # noqa: F401
     from cctv_attendance.modules.employees import models as _employee_models  # noqa: F401
+    from cctv_attendance.modules.leaves import models as _leave_models  # noqa: F401
     from cctv_attendance.modules.users import models as _user_models  # noqa: F401
 
 

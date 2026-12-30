@@ -15,6 +15,7 @@ from cctv_attendance.modules.cameras.manager import camera_manager
 from cctv_attendance.modules.cameras.router import router as cameras_router
 from cctv_attendance.modules.employees.router import router as employees_router
 from cctv_attendance.modules.health.router import router as health_router
+from cctv_attendance.modules.leaves.router import router as leaves_router
 from cctv_attendance.modules.users.router import router as users_router
 from cctv_attendance.modules.users.service import seed_admin_if_missing
 
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(users_router, prefix=prefix)
     app.include_router(employees_router, prefix=prefix)
     app.include_router(attendance_router, prefix=prefix)
+    app.include_router(leaves_router, prefix=prefix)
     app.include_router(cameras_router, prefix=prefix)
     app.include_router(audit_router, prefix=prefix)
 

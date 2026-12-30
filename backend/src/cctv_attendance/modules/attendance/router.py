@@ -4,10 +4,14 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from cctv_attendance.core.database import get_db
-from cctv_attendance.modules.attendance.schemas import AttendanceResponse
+from cctv_attendance.modules.attendance.schemas import (
+    AttendanceEventResponse,
+    AttendanceResponse,
+)
 from cctv_attendance.modules.attendance.service import (
     build_attendance_csv,
     get_attendance_by_date,
+    get_employee_events,
 )
 from cctv_attendance.modules.auth.dependencies import require_roles
 from cctv_attendance.modules.users.models import Role, User
@@ -30,6 +34,16 @@ def attendance_by_date(
     db: Session = Depends(get_db),
 ):
     return get_attendance_by_date(db, date)
+
+
+@router.get("/events/{employee_id}", response_model=list[AttendanceEventResponse])
+def employee_events(
+    employee_id: str,
+    date: dt.date = Query(...),
+    _user: User = Depends(require_roles(Role.ADMIN, Role.HR, Role.VIEWER)),
+    db: Session = Depends(get_db),
+):
+    return get_employee_events(db, employee_id, date)
 
 
 @router.get("/export")

@@ -54,6 +54,13 @@ class Settings:
     seed_admin_name: str
     office_start_time: str
     late_grace_minutes: int
+    lunch_start_time: str
+    lunch_end_time: str
+    lunch_grace_minutes: int
+    tea_start_time: str
+    tea_end_time: str
+    office_end_time: str
+    event_gap_minutes: int
     log_level: str
 
 
@@ -107,8 +114,15 @@ def load_settings() -> Settings:
         seed_admin_email=os.getenv("SEED_ADMIN_EMAIL") or None,
         seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD") or None,
         seed_admin_name=os.getenv("SEED_ADMIN_NAME", "System Administrator").strip(),
-        office_start_time=os.getenv("OFFICE_START_TIME", "09:30").strip(),
+        office_start_time=os.getenv("OFFICE_START_TIME", "10:00").strip(),
         late_grace_minutes=int(os.getenv("LATE_GRACE_MINUTES", "15")),
+        lunch_start_time=os.getenv("LUNCH_START_TIME", "13:00").strip(),
+        lunch_end_time=os.getenv("LUNCH_END_TIME", "13:45").strip(),
+        lunch_grace_minutes=int(os.getenv("LUNCH_GRACE_MINUTES", "15")),
+        tea_start_time=os.getenv("TEA_START_TIME", "16:00").strip(),
+        tea_end_time=os.getenv("TEA_END_TIME", "16:15").strip(),
+        office_end_time=os.getenv("OFFICE_END_TIME", "19:00").strip(),
+        event_gap_minutes=int(os.getenv("EVENT_GAP_MINUTES", "5")),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
     )
 
