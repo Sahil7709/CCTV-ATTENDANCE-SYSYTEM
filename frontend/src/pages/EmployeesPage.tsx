@@ -13,6 +13,10 @@ export function EmployeesPage() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [department, setDepartment] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCode, setEditCode] = useState("");
+  const [editDepartment, setEditDepartment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,6 +72,45 @@ export function EmployeesPage() {
       setError(err instanceof Error ? err.message : "Failed to create employee.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  function startEdit(emp: Employee) {
+    setEditingId(emp.id);
+    setEditName(emp.name);
+    setEditCode(emp.employee_code ?? "");
+    setEditDepartment(emp.department ?? "");
+  }
+
+  async function handleSaveEdit(employeeId: string) {
+    if (!editName.trim()) {
+      setError("Employee name cannot be empty.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api.updateEmployee(employeeId, {
+        name: editName.trim(),
+        employee_code: editCode.trim() || null,
+        department: editDepartment.trim() || null,
+      });
+      setEditingId(null);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update employee.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleToggleActive(emp: Employee) {
+    setError("");
+    try {
+      await api.updateEmployee(emp.id, { is_active: !emp.is_active });
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update employee status.");
     }
   }
 
@@ -139,37 +182,117 @@ export function EmployeesPage() {
             <th>Department</th>
             <th>Face samples</th>
             <th>Status</th>
-            {isAdmin && <th>Actions</th>}
+            {canManage && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
           {employees.length === 0 ? (
             <tr>
-              <td colSpan={isAdmin ? 6 : 5} className="empty">
+              <td colSpan={canManage ? 6 : 5} className="empty">
                 No employees added yet
               </td>
             </tr>
           ) : (
-            employees.map((emp) => (
-              <tr key={emp.id}>
-                <td>{emp.name}</td>
-                <td>{emp.employee_code ?? "-"}</td>
-                <td>{emp.department ?? "-"}</td>
-                <td>{emp.embedding_samples}</td>
-                <td>{emp.is_active ? "Active" : "Inactive"}</td>
-                {isAdmin && (
+            employees.map((emp) => {
+              const isEditing = editingId === emp.id;
+              return (
+                <tr key={emp.id}>
                   <td>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => handleDelete(emp)}
-                    >
-                      Delete
-                    </button>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        aria-label="Edit name"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                      />
+                    ) : (
+                      emp.name
+                    )}
                   </td>
-                )}
-              </tr>
-            ))
+                  <td>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        aria-label="Edit employee code"
+                        value={editCode}
+                        onChange={(e) => setEditCode(e.target.value)}
+                      />
+                    ) : (
+                      (emp.employee_code ?? "-")
+                    )}
+                  </td>
+                  <td>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        aria-label="Edit department"
+                        value={editDepartment}
+                        onChange={(e) => setEditDepartment(e.target.value)}
+                      />
+                    ) : (
+                      (emp.department ?? "-")
+                    )}
+                  </td>
+                  <td>{emp.embedding_samples}</td>
+                  <td>
+                    <span className={`badge ${emp.is_active ? "badge-on-time" : "badge-viewer"}`}>
+                      {emp.is_active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  {canManage && (
+                    <td>
+                      <div className="row-actions">
+                        {isEditing ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              disabled={busy}
+                              onClick={() => handleSaveEdit(emp.id)}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => setEditingId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => startEdit(emp)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleToggleActive(emp)}
+                            >
+                              {emp.is_active ? "Deactivate" : "Activate"}
+                            </button>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={() => handleDelete(emp)}
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>

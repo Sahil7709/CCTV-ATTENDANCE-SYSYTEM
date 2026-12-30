@@ -1,5 +1,6 @@
 import type {
   AttendanceRecord,
+  AuditLogEntry,
   CameraInfo,
   CreateEmployeePayload,
   CreateUserPayload,
@@ -7,6 +8,7 @@ import type {
   EnrollResponse,
   Role,
   TokenResponse,
+  UpdateEmployeePayload,
   User,
 } from "../types";
 
@@ -82,12 +84,36 @@ export const api = {
   getAttendance(date: string, signal?: AbortSignal): Promise<AttendanceRecord[]> {
     return request<AttendanceRecord[]>(`/attendance?date=${encodeURIComponent(date)}`, { signal });
   },
+  async exportAttendanceCsv(date: string): Promise<Blob> {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const res = await fetch(`${API_PREFIX}/attendance/export?date=${encodeURIComponent(date)}`, {
+      headers,
+      cache: "no-store",
+    });
+    if (res.status === 401) {
+      onUnauthorized();
+    }
+    if (!res.ok) {
+      throw new ApiError(res.status, `Export failed (${res.status})`);
+    }
+    return res.blob();
+  },
   getEmployees(signal?: AbortSignal): Promise<Employee[]> {
     return request<Employee[]>("/employees", { signal });
   },
   createEmployee(payload: CreateEmployeePayload): Promise<Employee> {
     return request<Employee>("/employees", {
       method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  updateEmployee(employeeId: string, payload: UpdateEmployeePayload): Promise<Employee> {
+    return request<Employee>(`/employees/${encodeURIComponent(employeeId)}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     });
   },
@@ -123,6 +149,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ role, is_active }),
     });
+  },
+  getAuditLogs(action = "", limit = 100, signal?: AbortSignal): Promise<AuditLogEntry[]> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (action.trim()) params.set("action", action.trim());
+    return request<AuditLogEntry[]>(`/audit?${params.toString()}`, { signal });
   },
   getCameras(signal?: AbortSignal): Promise<CameraInfo[]> {
     return request<CameraInfo[]>("/cameras", { signal });

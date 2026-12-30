@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { AttendancePage } from "../pages/AttendancePage";
+import { AuditLogsPage } from "../pages/AuditLogsPage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 import { EnrollPage } from "../pages/EnrollPage";
 import { LiveViewPage } from "../pages/LiveViewPage";
@@ -28,6 +29,7 @@ export function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
             <Route path="/users" element={<UsersPage />} />
+            <Route path="/audit" element={<AuditLogsPage />} />
           </Route>
         </Route>
       </Route>

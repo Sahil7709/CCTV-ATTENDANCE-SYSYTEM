@@ -27,9 +27,14 @@ export function Navbar() {
             </>
           )}
           {hasRole("ADMIN") && (
-            <NavLink to="/users" className={({ isActive }) => (isActive ? "active" : "")}>
-              Users
-            </NavLink>
+            <>
+              <NavLink to="/users" className={({ isActive }) => (isActive ? "active" : "")}>
+                Users
+              </NavLink>
+              <NavLink to="/audit" className={({ isActive }) => (isActive ? "active" : "")}>
+                Audit Logs
+              </NavLink>
+            </>
           )}
         </nav>
         {user && (

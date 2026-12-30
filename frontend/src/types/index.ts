@@ -35,6 +35,8 @@ export interface AttendanceRecord {
   date: string;
   in_time: string;
   last_seen: string;
+  duration_minutes: number;
+  status: string;
 }
 
 export interface EnrollFileResult {
@@ -54,6 +56,24 @@ export interface CreateEmployeePayload {
   name: string;
   employee_code?: string | null;
   department?: string | null;
+}
+
+export interface UpdateEmployeePayload {
+  name?: string;
+  employee_code?: string | null;
+  department?: string | null;
+  is_active?: boolean;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_user_id: string | null;
+  actor_email: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  details: string | null;
+  created_at: string;
 }
 
 export interface CreateUserPayload {

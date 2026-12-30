@@ -1,11 +1,14 @@
 import datetime as dt
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from cctv_attendance.core.database import get_db
 from cctv_attendance.modules.attendance.schemas import AttendanceResponse
-from cctv_attendance.modules.attendance.service import get_attendance_by_date
+from cctv_attendance.modules.attendance.service import (
+    build_attendance_csv,
+    get_attendance_by_date,
+)
 from cctv_attendance.modules.auth.dependencies import require_roles
 from cctv_attendance.modules.users.models import Role, User
 
@@ -27,3 +30,22 @@ def attendance_by_date(
     db: Session = Depends(get_db),
 ):
     return get_attendance_by_date(db, date)
+
+
+@router.get("/export")
+def export_attendance_csv(
+    date: dt.date = Query(...),
+    _user: User = Depends(require_roles(Role.ADMIN, Role.HR)),
+    db: Session = Depends(get_db),
+):
+    records = get_attendance_by_date(db, date)
+    csv_body = build_attendance_csv(records)
+    filename = f"attendance-{date.isoformat()}.csv"
+    return Response(
+        content=csv_body,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )

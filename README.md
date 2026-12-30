@@ -105,6 +105,17 @@ npm run lint
 npm run build
 ```
 
+## Docker Deployment (Production / Office Server)
+
+1. Fill in `backend/.env` (set `DB_PASSWORD`, `JWT_SECRET_KEY`, `CAMERA_SOURCES`, `OFFICE_START_TIME`, `CORS_ORIGINS`, etc.).
+2. Start PostgreSQL, FastAPI API, headless tracker, and Caddy reverse proxy:
+   ```powershell
+   $env:DB_PASSWORD="your_db_password"
+   docker compose up -d --build
+   docker compose exec api python scripts/seed_admin.py
+   ```
+3. Set `APP_DOMAIN=attendance.yourcompany.com` (or use `tls internal` in `deploy/Caddyfile` for internal LAN HTTPS).
+
 ## Security Notes
 - **No unauthenticated endpoints** except `GET /api/v1/health` and `POST /api/v1/auth/login`.
 - **Biometric privacy:** Face embeddings are stored by **UUID** (`<employee_id>.npy`) instead of employee names, validated with path containment checks, and deleted when an employee is deleted. Never commit `embeddings/` or `.env`.

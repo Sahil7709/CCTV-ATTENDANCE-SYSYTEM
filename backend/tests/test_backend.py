@@ -17,6 +17,7 @@ from cctv_attendance.core.security import (
     verify_password,
 )
 from cctv_attendance.modules.attendance.service import (
+    build_attendance_csv,
     get_attendance_by_date,
     mark_seen_by_employee_id,
 )
@@ -139,8 +140,23 @@ class BackendCoreTests(unittest.TestCase):
             self.assertEqual(records[0].name, "Alice Smith")
             self.assertEqual(records[0].in_time, t1)
             self.assertEqual(records[0].last_seen, t2)
+            self.assertEqual(records[0].duration_minutes, 495)
+            self.assertEqual(records[0].status, "ON_TIME")
+
+            late_emp = create_employee(
+                session,
+                EmployeeCreate(name="=SUM(A1)", employee_code="+EMP", department="@Ops"),
+                actor_user_id=admin.id,
+            )
+            mark_seen_by_employee_id(session, late_emp.id, dt.datetime(2026, 12, 21, 10, 5, 0))
+            csv_out = build_attendance_csv(get_attendance_by_date(session, t1.date()))
+            self.assertIn("'=SUM(A1)", csv_out)
+            self.assertIn("'+EMP", csv_out)
+            self.assertIn("'@Ops", csv_out)
+            self.assertIn("LATE", csv_out)
 
             delete_employee(session, emp.id, actor_user_id=admin.id)
+            delete_employee(session, late_emp.id, actor_user_id=admin.id)
             self.assertEqual(get_attendance_by_date(session, t1.date()), [])
 
             logs = session.query(AuditLog).all()

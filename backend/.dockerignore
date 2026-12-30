@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+embeddings/
+embeddings_real/
+embeddings_test/
+*.npy
+*.mp4
+*.db
+*.log
+tests/

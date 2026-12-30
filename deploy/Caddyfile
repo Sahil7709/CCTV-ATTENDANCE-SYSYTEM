@@ -1,0 +1,22 @@
+# Replace {$APP_DOMAIN} in .env with your company domain or keep ":80" for LAN-only HTTP.
+# For internal HTTPS with a local CA, use: attendance.office.local { tls internal ... }
+{$APP_DOMAIN::80} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

@@ -52,6 +52,8 @@ class Settings:
     seed_admin_email: str | None
     seed_admin_password: str | None
     seed_admin_name: str
+    office_start_time: str
+    late_grace_minutes: int
     log_level: str
 
 
@@ -105,6 +107,8 @@ def load_settings() -> Settings:
         seed_admin_email=os.getenv("SEED_ADMIN_EMAIL") or None,
         seed_admin_password=os.getenv("SEED_ADMIN_PASSWORD") or None,
         seed_admin_name=os.getenv("SEED_ADMIN_NAME", "System Administrator").strip(),
+        office_start_time=os.getenv("OFFICE_START_TIME", "09:30").strip(),
+        late_grace_minutes=int(os.getenv("LATE_GRACE_MINUTES", "15")),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
     )
 

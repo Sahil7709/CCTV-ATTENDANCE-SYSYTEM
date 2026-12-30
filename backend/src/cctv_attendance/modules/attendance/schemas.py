@@ -12,3 +12,5 @@ class AttendanceResponse(BaseModel):
     date: dt.date
     in_time: dt.datetime
     last_seen: dt.datetime
+    duration_minutes: int
+    status: str
